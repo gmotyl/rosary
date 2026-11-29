@@ -107,11 +107,12 @@ test('privacy statement exists and names local storage', () => {
   assert.ok(text.includes('https://github.com/gmotyl/rosary'), 'privacy has no contact link')
 })
 
-// Zepp review rejected v1.0.0 because "Rosary" duplicates an existing store app (appId 1127968).
-test('English app name is not the rejected duplicate "Rosary"', () => {
+// Zepp review rejected v1.0.0 twice for a duplicate English name: "Rosary" (appId 1127968)
+// and "Holy Rosary" (appId 1134930).
+test('English app name is not a rejected duplicate', () => {
   const appJson = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'))
   for (const [where, name] of [['app.appName', appJson.app.appName], ['i18n.en-US.appName', appJson.i18n['en-US'].appName]]) {
-    assert.notEqual(name.trim().toLowerCase(), 'rosary', `${where} is the rejected name "${name}"`)
+    assert.ok(!['rosary', 'holy rosary'].includes(name.trim().toLowerCase()), `${where} is the rejected name "${name}"`)
   }
 })
 

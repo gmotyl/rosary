@@ -1,5 +1,5 @@
 msgid "appName"
-msgstr "Holy Rosary"
+msgstr "rosary.motyl.dev"
 
 msgid "decade"
 msgstr "DECADE"
