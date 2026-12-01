@@ -16,4 +16,6 @@ Po dziesiątym Zdrowaś Maryjo krąg przygasa i pojawia się krzyż z modlitwami
 
 Postęp zapisuje się w zegarku, więc możesz wyjść z aplikacji, a po powrocie kontynuować od tego samego miejsca. Po każdym dotknięciu lub naciśnięciu przycisku ekran pozostaje włączony przez kilka minut. Bez konta, bez telefonu, w pełni offline.
 
+Opinie i pomoc: jeśli napotkasz problem lub masz sugestię, napisz na greg@motyl.dev.
+
 Autor: motyl.dev. Jeśli aplikacja pomaga ci w modlitwie, możesz postawić mi kawę: https://buymeacoffee.com/motyl.dev

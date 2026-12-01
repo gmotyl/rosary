@@ -16,4 +16,6 @@ After the tenth Hail Mary the ring dims and a cross appears with the closing pra
 
 Your progress is kept on the watch, so you can leave the app and pick up where you left off. The screen stays lit for a few minutes after each touch or button press. No account, no phone needed, and it works fully offline.
 
+Feedback & Support: if you run into any issue or have a suggestion, write to greg@motyl.dev.
+
 Made by motyl.dev. If the app helps you pray, you can buy me a coffee: https://buymeacoffee.com/motyl.dev

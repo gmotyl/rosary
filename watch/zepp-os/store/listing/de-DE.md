@@ -16,4 +16,6 @@ Nach dem zehnten Ave Maria wird der Kranz dunkler und ein Kreuz erscheint mit de
 
 Dein Fortschritt bleibt auf der Uhr gespeichert: Du kannst die App verlassen und später dort weitermachen, wo du aufgehört hast. Nach jeder Berührung oder jedem Tastendruck bleibt der Bildschirm einige Minuten an. Kein Konto, kein Handy nötig, komplett offline.
 
+Feedback & Support: Bei Problemen oder Vorschlägen schreib mir an greg@motyl.dev.
+
 Entwickelt von motyl.dev. Wenn dir die App beim Beten hilft, kannst du mir einen Kaffee spendieren: https://buymeacoffee.com/motyl.dev
