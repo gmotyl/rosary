@@ -16,4 +16,6 @@ Después de la décima avemaría el anillo se atenúa y aparece una cruz con las
 
 Tu progreso se guarda en el reloj, así que puedes salir de la aplicación y continuar donde lo dejaste. La pantalla se mantiene encendida unos minutos después de cada toque o pulsación. No necesitas cuenta ni teléfono, y funciona totalmente sin conexión.
 
+Opiniones y soporte: si tienes algún problema o sugerencia, escríbeme a greg@motyl.dev.
+
 Creada por motyl.dev. Si la aplicación te ayuda a rezar, puedes invitarme a un café: https://buymeacoffee.com/motyl.dev

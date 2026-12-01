@@ -96,6 +96,13 @@ test('every description ends with motyl.dev and the coffee link', () => {
   }
 })
 
+test('every description has the feedback email before the closing line', () => {
+  for (const locale of LOCALES) {
+    const lines = readListing(locale).Description.split('\n')
+    assert.ok(lines.slice(0, -1).some((l) => l.includes('greg@motyl.dev')), `${locale} has no feedback email`)
+  }
+})
+
 test('privacy statement exists and names local storage', () => {
   const text = readFileSync(storePath('privacy.md'), 'utf8')
   // Denials, not mere mentions: nothing collected or shared, and no network access.

@@ -16,4 +16,6 @@ Dopo la decima Ave Maria l'anello si attenua e compare una croce con le preghier
 
 I tuoi progressi restano salvati sull'orologio: puoi uscire dall'app e riprendere da dove avevi interrotto. Lo schermo resta acceso per qualche minuto dopo ogni tocco o pressione di un tasto. Nessun account, nessun telefono, funziona completamente offline.
 
+Feedback e supporto: se hai un problema o un suggerimento, scrivimi a greg@motyl.dev.
+
 Creata da motyl.dev. Se l'app ti aiuta a pregare, puoi offrirmi un caffè: https://buymeacoffee.com/motyl.dev
