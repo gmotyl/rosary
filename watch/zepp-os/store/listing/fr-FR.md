@@ -16,6 +16,6 @@ Après le dixième Je vous salue Marie, l'anneau s'estompe et une croix apparaî
 
 Votre progression reste enregistrée sur la montre : vous pouvez quitter l'application et reprendre là où vous en étiez. L'écran reste allumé quelques minutes après chaque geste ou appui sur un bouton. Sans compte, sans téléphone, entièrement hors ligne.
 
-Retours et assistance : en cas de problème ou de suggestion, écris-moi à greg@motyl.dev.
+Retours et assistance : en cas de problème ou de suggestion, écrivez-moi à greg@motyl.dev.
 
 Créée par motyl.dev. Si l'application vous aide à prier, vous pouvez m'offrir un café : https://buymeacoffee.com/motyl.dev
