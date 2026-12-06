@@ -118,11 +118,11 @@ describe('RosePrayTab', () => {
   })
 
   it('finishing the decade records today and celebrates', () => {
-    seed({currentBead: 10, showNewMysteryBanner: true})
+    seed({currentBead: 11, showNewMysteryBanner: true})
     renderAt('/rose/r1/pray')
     expect(screen.getByTestId('rose-new-mystery-banner')).toBeInTheDocument()
 
-    // Tap the centre image: advance from bead 10 completes the decade
+    // Tap the centre image: advance from the cross (11) completes the decade
     fireEvent.click(screen.getByTestId('rosary-image'))
 
     const rose = stored()
@@ -142,7 +142,7 @@ describe('RosePrayTab', () => {
   })
 
   it('second decade same day keeps prayed days', () => {
-    seed({currentBead: 10, prayedDays: [today]})
+    seed({currentBead: 11, prayedDays: [today]})
     renderAt('/rose/r1/pray')
 
     // Volume/arrow keys advance through useAdvanceKeys
@@ -155,8 +155,8 @@ describe('RosePrayTab', () => {
     expect(screen.queryByTestId('fish-celebration')).toBeNull()
     expect(stored().currentBead).toBe(0)
 
-    // Another full decade: Our Father + 10 Hail Marys, then complete
-    for (let i = 0; i < 11; i++) pressKey()
+    // Another full decade: Our Father + 10 Hail Marys + the cross, then complete
+    for (let i = 0; i < 12; i++) pressKey()
     expect(stored().currentBead).toBe(0)
     expect(stored().prayedDays).toEqual([today])
     expect(screen.getByTestId('fish-celebration')).toHaveTextContent(
@@ -165,7 +165,7 @@ describe('RosePrayTab', () => {
   })
 
   it('key dismissing the celebration does not advance a bead', () => {
-    seed({currentBead: 10})
+    seed({currentBead: 11})
     renderAt('/rose/r1/pray')
     fireEvent.click(screen.getByTestId('rosary-image'))
     expect(screen.getByTestId('fish-celebration')).toBeInTheDocument()
