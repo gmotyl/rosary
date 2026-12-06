@@ -47,8 +47,11 @@ let cachedRaw: string | null | undefined
 let cachedList: IRose[] = []
 
 // A stored bead outside 0..CROSS_BEAD (or not an integer) reads as the Our
-// Father, so stale or hand-edited data never lands past the cross
+// Father, so stale or hand-edited data never lands past the cross. A
+// non-object entry passes through untouched: throwing here would make parse()
+// return [] and the next write would wipe every stored rose.
 const sanitizeBead = (rose: IRose): IRose => {
+  if (rose === null || typeof rose !== 'object') return rose
   const bead: unknown = rose.currentBead
   const valid =
     typeof bead === 'number' &&

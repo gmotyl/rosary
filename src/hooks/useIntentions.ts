@@ -21,6 +21,8 @@ const isSameId = (id: string) => (x: IIntention) => x.id === id
 // A saved bead outside 0..CROSS_BEAD (or not an integer) reads as the Our Father.
 // A missing bead stays missing: callers already treat it as 0.
 const sanitizeBead = (intention: IIntention): IIntention => {
+  // A non-object entry passes through untouched instead of crashing the read
+  if (intention === null || typeof intention !== 'object') return intention
   const bead: unknown = intention.currentBead
   if (bead === undefined) return intention
   const valid =

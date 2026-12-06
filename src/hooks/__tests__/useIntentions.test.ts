@@ -575,4 +575,14 @@ describe('cross step (bead 11)', () => {
     expect(beadOf('snan')).toBe(0)
     expect(beadOf('sstr')).toBe(0)
   })
+
+  it('a malformed stored intention entry does not crash the read', () => {
+    const keep = {...base, id: 'keep', currentMystery: MysteryTypes.Joyful1, currentBead: 4}
+    mocks.intentionListMock.splice(0, mocks.intentionListMock.length, keep, null)
+
+    const {result} = renderHook(() => useIntentions())
+
+    expect(result.error).toBeUndefined()
+    expect(result.current.getIntention('keep').currentBead).toBe(4)
+  })
 })

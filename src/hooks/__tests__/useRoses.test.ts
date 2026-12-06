@@ -586,5 +586,30 @@ describe('useRoses', () => {
       const {result} = seedRose({currentBead: 11})
       expect(result.current.getRose('r1')?.currentBead).toBe(11)
     })
+
+    it('a malformed stored entry does not discard the other roses', () => {
+      const keep = {
+        id: 'keep',
+        name: 'Keep',
+        mystery: MysteryTypes.Joyful1,
+        changeDay: firstSunday,
+        lastChange: '2026-10-04',
+        prayedDays: [],
+        showNewMysteryBanner: false,
+        currentBead: 3,
+      }
+      localStorage.setItem(ROSES_KEY, JSON.stringify([keep, null]))
+      const {result} = renderHook(() => useRoses())
+      act(() => {
+        result.current.addRose({
+          name: 'New',
+          mystery: MysteryTypes.Sorrowful1,
+          changeDay: firstSunday,
+        })
+      })
+      const stored = JSON.parse(localStorage.getItem(ROSES_KEY) ?? '[]')
+      expect(stored).toContainEqual(keep)
+      expect(stored).toHaveLength(3)
+    })
   })
 })
