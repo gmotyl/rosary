@@ -1,6 +1,7 @@
 import {vi, describe, it, expect, beforeEach, afterEach} from 'vitest'
 import {renderHook, act} from '@testing-library/react-hooks'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
+import {CROSS_BEAD} from 'src/consts/beads'
 import {ALL_DECADES_MASK, bitForMystery} from 'src/utils/rosaryGroups'
 import {PULSE_PATTERNS} from 'src/tools/haptics'
 import {IIntention} from 'src/pages/IntentionPage/Interface'
@@ -75,10 +76,10 @@ describe('usePrayerNavigation', () => {
     expect(vibrate).toHaveBeenCalledWith(PULSE_PATTERNS.bead)
   })
 
-  it('advance past bead 10 pulses decade', () => {
+  it('advance from the cross pulses decade', () => {
     const {result} = renderNavigation({
       ...base,
-      currentBead: 10,
+      currentBead: CROSS_BEAD,
       decadesPrayed: 0,
     })
     act(() => result.current.advance())
@@ -88,11 +89,11 @@ describe('usePrayerNavigation', () => {
     expect(vibrate).toHaveBeenCalledWith(PULSE_PATTERNS.decade)
   })
 
-  it('advance completing the rosary pulses rosary', () => {
+  it('advance from the cross completing the rosary pulses rosary', () => {
     // last missing decade is Joyful1: finishing it fills the mask
     const {result} = renderNavigation({
       ...base,
-      currentBead: 10,
+      currentBead: CROSS_BEAD,
       decadesPrayed: ALL_DECADES_MASK & ~bitForMystery(MysteryTypes.Joyful1),
     })
     act(() => result.current.advance())
@@ -102,11 +103,11 @@ describe('usePrayerNavigation', () => {
     expect(vibrate).toHaveBeenCalledWith(PULSE_PATTERNS.rosary)
   })
 
-  it('advance completing a partial rosary at Glorious5 pulses rosary', () => {
+  it('advance from the cross completing a partial rosary at Glorious5 pulses rosary', () => {
     const {result} = renderNavigation({
       ...base,
       currentMystery: MysteryTypes.Glorious5,
-      currentBead: 10,
+      currentBead: CROSS_BEAD,
       decadesPrayed: 0,
     })
     act(() => result.current.advance())

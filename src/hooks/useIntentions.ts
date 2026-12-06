@@ -5,6 +5,7 @@ import {TFunction} from 'i18next'
 
 import {pipe, filter, map} from 'lodash/fp'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
+import {CROSS_BEAD} from 'src/consts/beads'
 import {
   ALL_DECADES_MASK,
   bitForMystery,
@@ -16,6 +17,19 @@ import {useState} from 'react'
 
 const removeId = (id: string) => filter<IIntention>((x) => x.id !== id)
 const isSameId = (id: string) => (x: IIntention) => x.id === id
+
+// A saved bead outside 0..CROSS_BEAD (or not an integer) reads as the Our Father.
+// A missing bead stays missing: callers already treat it as 0.
+const sanitizeBead = (intention: IIntention): IIntention => {
+  const bead: unknown = intention.currentBead
+  if (bead === undefined) return intention
+  const valid =
+    typeof bead === 'number' &&
+    Number.isInteger(bead) &&
+    bead >= 0 &&
+    bead <= CROSS_BEAD
+  return valid ? intention : {...intention, currentBead: 0}
+}
 
 const buildDefaultIntention = (t: TFunction): IIntention => ({
   id: 'default',
@@ -31,8 +45,8 @@ export const useIntentions = (initialIntentions?: IIntention[]) => {
     'rosary-intentions',
     seed,
   )
-  const [intentions, saveIntentions] = useState<IIntention[]>(
-    intentionList ?? [],
+  const [intentions, saveIntentions] = useState<IIntention[]>(() =>
+    (intentionList ?? []).map(sanitizeBead),
   )
   const saveList = (x: IIntention[]) => {
     saveIntentions([...x])
@@ -91,12 +105,13 @@ export const useIntentions = (initialIntentions?: IIntention[]) => {
     })
   }
 
-  // Bead model: 11 prayer steps per decade.
+  // Bead model: 12 saved steps per decade.
   //   currentBead = 0       → OF active
   //   currentBead = 1..10   → HM1..HM10 active
-  //   tap with index = 11   → completeDecade (advance mystery)
+  //   currentBead = 11      → cross step (Glory Be / O my Jesus)
+  //   tap with index = 12   → completeDecade (advance mystery)
   const tapBead = (intention: IIntention, beadIndex: number) => {
-    if (beadIndex < 11) {
+    if (beadIndex <= CROSS_BEAD) {
       updateIntention({...intention, currentBead: beadIndex})
       return
     }
