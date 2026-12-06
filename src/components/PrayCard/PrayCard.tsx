@@ -11,12 +11,12 @@ import {
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import MenuBookIcon from '@mui/icons-material/MenuBook'
 import {makeStyles} from '@mui/styles'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 
 import {getMystery} from 'src/consts/rosary'
 import {useIntentions} from 'src/hooks'
-import {usePrayerNavigation} from 'src/hooks/usePrayerNavigation'
+import {ClosingResult, usePrayerNavigation} from 'src/hooks/usePrayerNavigation'
 import {useAdvanceKeys} from 'src/hooks/useAdvanceKeys'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
 import {DecadeDots} from 'src/components/DecadeDots'
@@ -24,6 +24,7 @@ import {RosaryHeader} from 'src/components/RosaryHeader'
 import {RosaryLoop} from 'src/components/RosaryLoop'
 import {ResetConfirmDialog} from 'src/components/ResetConfirmDialog'
 import {MysteryIndexSheet} from 'src/components/MysteryIndexSheet'
+import {FishCelebration} from 'src/components/FishCelebration'
 
 const useStyles = makeStyles((theme) => ({
   card: {
@@ -51,11 +52,31 @@ export const PrayCard: React.ComponentType<PrayCardProps> = ({id}) => {
   const classes = useStyles()
   const [resetOpen, setResetOpen] = useState(false)
   const [indexOpen, setIndexOpen] = useState(false)
-  const {advance, retreat, isComplete} = usePrayerNavigation(intention, {
+  const {
+    advance: advanceBead,
+    retreat,
+    isComplete,
+  } = usePrayerNavigation(intention, {
     prayNext,
     prayPrev,
   })
-  useAdvanceKeys(advance, !isComplete)
+  // Fish shown after leaving the cross; the state behind it has already moved on
+  const [fish, setFish] = useState<ClosingResult>(null)
+  // Read synchronously by advance: the input that closes a fish must not also
+  // advance a bead, even before the re-render disables the key listener
+  const fishRef = useRef<ClosingResult>(null)
+  fishRef.current = fish
+
+  const advance = () => {
+    if (fishRef.current) return
+    const closing = advanceBead()
+    if (closing) {
+      fishRef.current = closing
+      setFish(closing)
+    }
+  }
+
+  useAdvanceKeys(advance, !isComplete && !fish)
   const displayMystery = isComplete
     ? MysteryTypes.Glorious5
     : intention.currentMystery
@@ -213,6 +234,21 @@ export const PrayCard: React.ComponentType<PrayCardProps> = ({id}) => {
           setResetOpen(false)
         }}
       />
+      {fish &&
+        (fish.fish === 'part' && fish.part ? (
+          <FishCelebration
+            open
+            kind="part"
+            part={fish.part}
+            onClose={() => setFish(null)}
+          />
+        ) : (
+          <FishCelebration
+            open
+            kind={fish.fish === 'rosary' ? 'rosary' : 'decade'}
+            onClose={() => setFish(null)}
+          />
+        ))}
       <MysteryIndexSheet
         open={indexOpen}
         onClose={() => setIndexOpen(false)}
