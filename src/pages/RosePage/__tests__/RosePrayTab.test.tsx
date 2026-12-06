@@ -216,6 +216,72 @@ describe('RosePrayTab', () => {
     expect(stored().mystery).toBe(MysteryTypes.Joyful1)
   })
 
+  it('rose: Hail Mary 10 leads to the cross without a celebration', () => {
+    seed({currentBead: 10})
+    renderAt('/rose/r1/pray')
+    // Outside the cross the centre shows the rose mystery image, no veil
+    expect(
+      screen.getByTestId('rosary-image').querySelector('img'),
+    ).toHaveAttribute('src', getMystery(MysteryTypes.Joyful1, t).image)
+    expect(screen.queryByTestId('closing-veil')).toBeNull()
+
+    pressKey()
+
+    expect(stored().currentBead).toBe(11)
+    expect(stored().prayedDays).toEqual([])
+    expect(screen.getByTestId('closing-veil')).toBeInTheDocument()
+    expect(screen.queryByTestId('fish-celebration')).toBeNull()
+    expect(screen.getByTestId('rose-today-status')).toHaveTextContent(
+      'Dziś: jeszcze nie odmówiono',
+    )
+  })
+
+  it('rose: leaving the cross records today and opens the month celebration', () => {
+    seed({currentBead: 11})
+    renderAt('/rose/r1/pray')
+
+    pressKey()
+
+    expect(stored().prayedDays).toEqual([today])
+    expect(stored().currentBead).toBe(0)
+    const celebration = screen.getByTestId('fish-celebration')
+    // The month counter, not a Rosary-mode closing text
+    expect(celebration).toHaveTextContent(
+      `1 z ${daysInMonth} dni ${monthLabel()}`,
+    )
+    expect(screen.queryByTestId('fish-text')).toBeNull()
+    expect(screen.getByTestId('bead-0')).toHaveAttribute('data-state', 'active')
+    expect(screen.queryByTestId('closing-veil')).toBeNull()
+  })
+
+  it('rose: back from the cross records nothing', () => {
+    seed({currentBead: 11})
+    renderAt('/rose/r1/pray')
+
+    fireEvent.click(screen.getByTestId('bead-10').querySelector('button')!)
+
+    expect(stored().currentBead).toBe(10)
+    expect(stored().prayedDays).toEqual([])
+    expect(screen.queryByTestId('fish-celebration')).toBeNull()
+    expect(screen.queryByTestId('closing-veil')).toBeNull()
+    expect(screen.getByTestId('bead-10')).toHaveAttribute(
+      'data-state',
+      'active',
+    )
+  })
+
+  it('rose: cross and decade pulses', () => {
+    seed({currentBead: 10})
+    renderAt('/rose/r1/pray')
+
+    pressKey()
+    expect(vibrate).toHaveBeenLastCalledWith(PULSE_PATTERNS.cross)
+
+    pressKey()
+    expect(vibrate).toHaveBeenLastCalledWith(PULSE_PATTERNS.decade)
+    expect(vibrate).toHaveBeenCalledTimes(2)
+  })
+
   it('today status follows the new day at midnight while mounted', () => {
     vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']})
     try {
