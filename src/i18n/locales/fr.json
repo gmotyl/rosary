@@ -56,7 +56,7 @@
     "closing": {
       "glory": "Gloire au Père",
       "fatima": "Ô mon Jésus",
-      "hint": "Touche pour continuer"
+      "hint": "Touchez pour continuer"
     },
     "fish": {
       "decade": "Priée\nLoué soit le Seigneur !",
@@ -67,9 +67,9 @@
         "sorrowful": "Mystères douloureux terminés\nLoué soit le Seigneur !"
       },
       "partNext": {
-        "luminous": "Touche pour passer aux mystères lumineux",
-        "sorrowful": "Touche pour passer aux mystères douloureux",
-        "glorious": "Touche pour passer aux mystères glorieux"
+        "luminous": "Touchez pour passer aux mystères lumineux",
+        "sorrowful": "Touchez pour passer aux mystères douloureux",
+        "glorious": "Touchez pour passer aux mystères glorieux"
       }
     }
   },
