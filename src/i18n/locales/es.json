@@ -52,7 +52,26 @@
     "resetTitle": "¿Empezar este rosario de nuevo?",
     "resetBody": "Tu progreso en el rosario actual se borrará y empezarás de nuevo desde el primer misterio.",
     "resetConfirm": "Empezar de nuevo",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "closing": {
+      "glory": "Gloria al Padre",
+      "fatima": "Oh Jesús mío",
+      "hint": "Toca para continuar"
+    },
+    "fish": {
+      "decade": "Rezado\n¡Alabado sea el Señor!",
+      "rosary": "Rosario completo\n¡Alabado sea el Señor!",
+      "partDone": {
+        "joyful": "Misterios gozosos completos\n¡Alabado sea el Señor!",
+        "luminous": "Misterios luminosos completos\n¡Alabado sea el Señor!",
+        "sorrowful": "Misterios dolorosos completos\n¡Alabado sea el Señor!"
+      },
+      "partNext": {
+        "luminous": "Toca para pasar a los misterios luminosos",
+        "sorrowful": "Toca para pasar a los misterios dolorosos",
+        "glorious": "Toca para pasar a los misterios gloriosos"
+      }
+    }
   },
   "mysteries": {
     "groupName": {

@@ -52,7 +52,26 @@
     "resetTitle": "Start this rosary over?",
     "resetBody": "Your progress in the current rosary will be cleared and you'll start again from the first mystery.",
     "resetConfirm": "Start over",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "closing": {
+      "glory": "Glory Be",
+      "fatima": "O my Jesus",
+      "hint": "Tap to continue"
+    },
+    "fish": {
+      "decade": "Prayed\nGlory to the Lord!",
+      "rosary": "Rosary complete\nGlory to the Lord!",
+      "partDone": {
+        "joyful": "Joyful Mysteries complete\nGlory to the Lord!",
+        "luminous": "Luminous Mysteries complete\nGlory to the Lord!",
+        "sorrowful": "Sorrowful Mysteries complete\nGlory to the Lord!"
+      },
+      "partNext": {
+        "luminous": "Tap to go on to the Luminous Mysteries",
+        "sorrowful": "Tap to go on to the Sorrowful Mysteries",
+        "glorious": "Tap to go on to the Glorious Mysteries"
+      }
+    }
   },
   "mysteries": {
     "groupName": {

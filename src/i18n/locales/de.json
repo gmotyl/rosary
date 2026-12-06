@@ -52,7 +52,26 @@
     "resetTitle": "Diesen Rosenkranz neu beginnen?",
     "resetBody": "Dein Fortschritt beim aktuellen Rosenkranz wird gelöscht und du beginnst wieder beim ersten Geheimnis.",
     "resetConfirm": "Neu beginnen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "closing": {
+      "glory": "Ehre sei dem Vater",
+      "fatima": "O mein Jesus",
+      "hint": "Zum Fortfahren tippen"
+    },
+    "fish": {
+      "decade": "Gebetet\nGelobt sei der Herr!",
+      "rosary": "Rosenkranz beendet\nGelobt sei der Herr!",
+      "partDone": {
+        "joyful": "Freudenreiche Geheimnisse beendet\nGelobt sei der Herr!",
+        "luminous": "Lichtreiche Geheimnisse beendet\nGelobt sei der Herr!",
+        "sorrowful": "Schmerzhafte Geheimnisse beendet\nGelobt sei der Herr!"
+      },
+      "partNext": {
+        "luminous": "Tippen, um mit den lichtreichen Geheimnissen fortzufahren",
+        "sorrowful": "Tippen, um mit den schmerzhaften Geheimnissen fortzufahren",
+        "glorious": "Tippen, um mit den glorreichen Geheimnissen fortzufahren"
+      }
+    }
   },
   "mysteries": {
     "groupName": {
