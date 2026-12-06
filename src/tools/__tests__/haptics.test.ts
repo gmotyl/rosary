@@ -54,14 +54,14 @@ describe('haptics', () => {
     )
   })
 
-  it('cross pulse vibrates 15 ms', () => {
+  it('cross pulse vibrates three strong buzzes', () => {
     const vibrate = installVibrate()
 
     pulse('cross')
 
-    expect(PULSE_PATTERNS.cross).toBe(15)
+    expect(PULSE_PATTERNS.cross).toEqual([150, 100, 150, 100, 150])
     expect(vibrate).toHaveBeenCalledTimes(1)
-    expect(vibrate).toHaveBeenCalledWith(15)
+    expect(vibrate).toHaveBeenCalledWith([150, 100, 150, 100, 150])
   })
 
   it('cross pulse respects the haptics switch', () => {

@@ -5,7 +5,8 @@ export const HAPTICS_STORAGE_KEY = 'rosary-haptics'
 
 export const PULSE_PATTERNS: Record<PulseKind, number | number[]> = {
   bead: 30,
-  cross: 15,
+  // Web Vibration has no amplitude: "stronger" means longer buzzes (3 x 150 ms)
+  cross: [150, 100, 150, 100, 150],
   decade: [60, 60, 60],
   rosary: [60, 60, 60, 60, 60],
 }
