@@ -21,9 +21,10 @@ type PrayerActions = {
   prayPrev: (intention: IIntention) => void
 }
 
-// Decided from the state BEFORE prayNext is applied
+// Decided from the state BEFORE prayNext is applied. Only the cross step
+// completes a decade (same rule as tapBead), so only it can show a fish.
 const closingResult = (intention: IIntention): ClosingResult => {
-  if ((intention.currentBead ?? 0) < CROSS_BEAD) return null
+  if ((intention.currentBead ?? 0) !== CROSS_BEAD) return null
   if (willCompleteRosary(intention)) return {fish: 'rosary'}
   if (isLastOfGroup(intention.currentMystery)) {
     return {fish: 'part', part: groupOf(intention.currentMystery)}

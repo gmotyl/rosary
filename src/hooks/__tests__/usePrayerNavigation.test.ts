@@ -179,6 +179,22 @@ describe('usePrayerNavigation', () => {
     expect(vibrate).toHaveBeenCalledWith(PULSE_PATTERNS.rosary)
   })
 
+  it('a bead past the cross from corrupt storage shows no fish', () => {
+    // Bypass useIntentions' read sanitisation: hand the hook a raw bead 12,
+    // which tapBead would refuse to complete
+    const prayNext = vi.fn()
+    const {result} = renderHook(() =>
+      usePrayerNavigation(
+        {...base, currentBead: CROSS_BEAD + 1},
+        {prayNext, prayPrev: vi.fn()},
+      ),
+    )
+    const closing = advanceOnce(result)
+    expect(closing).toBeNull()
+    expect(vibrate).not.toHaveBeenCalledWith(PULSE_PATTERNS.decade)
+    expect(vibrate).not.toHaveBeenCalledWith(PULSE_PATTERNS.rosary)
+  })
+
   it('advance on a complete intention is a no-op', () => {
     const {result} = renderNavigation({
       ...base,
