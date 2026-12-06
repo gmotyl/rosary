@@ -389,19 +389,22 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
           })}
         </Box>
       </Box>
-      {onCross && (
-        <Typography
-          data-testid="closing-hint"
-          sx={{
-            mt: 1,
-            textAlign: 'center',
-            fontSize: 12,
-            color: 'text.secondary',
-          }}
-        >
-          {t('prayer.closing.hint')}
-        </Typography>
-      )}
+      {/* Rendered at every bead so its line is always reserved: content
+          below the stage does not shift at the cross. Off the cross it is
+          invisible and hidden from assistive tech. */}
+      <Typography
+        data-testid="closing-hint"
+        aria-hidden={onCross ? undefined : true}
+        sx={{
+          mt: 1,
+          textAlign: 'center',
+          fontSize: 12,
+          color: 'text.secondary',
+          visibility: onCross ? 'visible' : 'hidden',
+        }}
+      >
+        {t('prayer.closing.hint')}
+      </Typography>
     </>
   )
 }

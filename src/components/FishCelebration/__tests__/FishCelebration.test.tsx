@@ -242,6 +242,36 @@ describe('FishCelebration', () => {
     expect(keyed.onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('decade fish does not close after unmount', () => {
+    vi.useFakeTimers()
+    const unmounted = renderKind({kind: 'decade'})
+    act(() => {
+      vi.advanceTimersByTime(DECADE_FISH_MS - 100)
+    })
+    unmounted.unmount()
+    act(() => {
+      vi.advanceTimersByTime(DECADE_FISH_MS)
+    })
+    expect(unmounted.onClose).not.toHaveBeenCalled()
+
+    // Closed by the parent (open=false) before the timer: no late close
+    const onClose = vi.fn()
+    const ui = (open: boolean) => (
+      <StylesProvider>
+        <FishCelebration open={open} kind="decade" onClose={onClose} />
+      </StylesProvider>
+    )
+    const {rerender} = render(ui(true))
+    act(() => {
+      vi.advanceTimersByTime(DECADE_FISH_MS - 100)
+    })
+    rerender(ui(false))
+    act(() => {
+      vi.advanceTimersByTime(DECADE_FISH_MS)
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('part fish names the finished part and the next one', () => {
     const cases: [MysteryGroup, string, string][] = [
       [
@@ -366,6 +396,9 @@ describe('FishCelebration', () => {
     expect(
       getComputedStyle(screen.getByTestId('fish-celebration')).animation,
     ).toBe('')
+    // The text does not rise either
+    const textBlock = screen.getByTestId('fish-text').parentElement!
+    expect(getComputedStyle(textBlock).animation).toBe('')
 
     act(() => {
       vi.advanceTimersByTime(DECADE_FISH_MS)

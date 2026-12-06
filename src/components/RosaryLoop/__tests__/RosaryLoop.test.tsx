@@ -464,13 +464,17 @@ describe('RosaryLoop cross step', () => {
   })
 
   it('cross step shows the continue hint', () => {
-    const {getByTestId, queryByTestId, rerender} = render(
+    const {getByTestId, rerender} = render(
       <RosaryLoop {...baseProps} currentBead={LAST_HAIL_MARY} />,
     )
-    expect(queryByTestId('closing-hint')).toBeNull()
+    // Off the cross the hint only holds its space: hidden from sight and AT
+    expect(getByTestId('closing-hint')).not.toBeVisible()
+    expect(getByTestId('closing-hint')).toHaveAttribute('aria-hidden', 'true')
 
     rerender(<RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />)
     const hint = getByTestId('closing-hint')
+    expect(hint).toBeVisible()
+    expect(hint).not.toHaveAttribute('aria-hidden')
     expect(hint).toHaveTextContent('Dotknij, aby kontynuować')
     // Below the stage, not on top of it
     const stage = getByTestId('rosary-loop')
@@ -478,6 +482,23 @@ describe('RosaryLoop cross step', () => {
     expect(
       stage.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+  })
+
+  it('the continue hint keeps its space off the cross', () => {
+    // Rendered at every bead, so nothing below the stage shifts at the cross
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={0} />,
+    )
+    const offCross = getByTestId('closing-hint')
+    expect(offCross).toHaveStyle({visibility: 'hidden'})
+    expect(offCross).toHaveAttribute('aria-hidden', 'true')
+    // Same text in place, so the reserved line has the hint's height
+    expect(offCross.textContent).toBe('Dotknij, aby kontynuować')
+
+    rerender(<RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />)
+    const onCross = getByTestId('closing-hint')
+    expect(onCross).toBe(offCross)
+    expect(onCross).toHaveStyle({visibility: 'visible'})
   })
 
   it('entering and leaving the cross within a mystery does not rotate', () => {
@@ -545,7 +566,7 @@ describe('RosaryLoop cross step', () => {
     ).not.toMatch(/opacity/)
   })
 
-  it('tapping the cross advances and swiping back retreats', () => {
+  it('tapping the cross advances and the previous bead retreats', () => {
     const onAdvance = vi.fn()
     const onRetreat = vi.fn()
     const {getByTestId} = render(
