@@ -125,6 +125,7 @@ describe('tapBead', () => {
       title: 't',
       description: 'd',
       currentMystery: MysteryTypes.Joyful3,
+      currentBead: CROSS_BEAD,
       decadesPrayed: priorMask,
     }
     mocks.intentionListMock.splice(0, mocks.intentionListMock.length, intention)
@@ -190,6 +191,22 @@ describe('tapBead', () => {
         completedRosaries: 0,
       }),
     ])
+  })
+  it('tapping past the cross from bead 10 does not complete the decade', () => {
+    const intention = {
+      id: 'f',
+      title: 't',
+      description: 'd',
+      currentMystery: MysteryTypes.Joyful3,
+      currentBead: LAST_HAIL_MARY,
+      decadesPrayed: 0,
+    }
+    mocks.intentionListMock.splice(0, mocks.intentionListMock.length, intention)
+
+    const {result} = renderHook(() => useIntentions())
+    result.current.tapBead(intention, CROSS_BEAD + 1)
+
+    expect(mocks.saveLocalStorageMock).not.toHaveBeenCalled()
   })
 })
 

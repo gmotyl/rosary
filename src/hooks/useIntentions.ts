@@ -109,12 +109,14 @@ export const useIntentions = (initialIntentions?: IIntention[]) => {
   //   currentBead = 0       → OF active
   //   currentBead = 1..10   → HM1..HM10 active
   //   currentBead = 11      → cross step (Glory Be / O my Jesus)
-  //   tap with index = 12   → completeDecade (advance mystery)
+  //   tap with index = 12   → completeDecade, only from the cross step
   const tapBead = (intention: IIntention, beadIndex: number) => {
     if (beadIndex <= CROSS_BEAD) {
       updateIntention({...intention, currentBead: beadIndex})
       return
     }
+    // A decade completes only from the cross step, so no caller can skip it
+    if ((intention.currentBead ?? 0) !== CROSS_BEAD) return
     completeDecade(intention)
   }
 
