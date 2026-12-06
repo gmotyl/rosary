@@ -32,14 +32,20 @@ const baseKey = (path: string) => path.replace(SUFFIX, '')
 // Intentionally empty: the default intention has no description
 const EMPTY_BY_DESIGN = new Set(['prayer.default.description'])
 
-const plKeys = Object.keys(flatten(pl))
+// Every key path of every locale, so a key added outside pl is checked too
+// (pl is the source locale, so this covers every pl key as well)
+const allKeys = [
+  ...new Set(
+    Object.values(locales).flatMap((tree) => Object.keys(flatten(tree))),
+  ),
+]
 
 describe('locale parity', () => {
-  it('every locale has every key that pl has', () => {
+  it('every locale has every key that any locale has', () => {
     for (const [lang, tree] of Object.entries(locales)) {
       const keys = Object.keys(flatten(tree))
       const bases = new Set(keys.map(baseKey))
-      const missing = plKeys.filter(
+      const missing = allKeys.filter(
         (path) =>
           !path.startsWith(GRAMMAR_ONLY) &&
           !keys.includes(path) &&
@@ -55,7 +61,8 @@ describe('locale parity', () => {
         .filter(([path, value]) => value.trim() === '')
         .map(([path]) => path)
         .filter(
-          (path) => !path.startsWith(GRAMMAR_ONLY) && !EMPTY_BY_DESIGN.has(path),
+          (path) =>
+            !path.startsWith(GRAMMAR_ONLY) && !EMPTY_BY_DESIGN.has(path),
         )
       expect({lang, empty}).toEqual({lang, empty: []})
     }
