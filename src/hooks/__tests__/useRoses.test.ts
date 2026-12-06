@@ -203,8 +203,8 @@ describe('useRoses', () => {
     const prayDecade = () => {
       const results: boolean[] = []
       act(() => {
-        // OF (0) → HM1..HM10, then the 11th advance completes the decade
-        for (let i = 0; i < 11; i++) {
+        // OF (0) → HM1..HM10 → cross (11), then the 12th advance completes
+        for (let i = 0; i < 12; i++) {
           results.push(result.current.advanceBead(id).completed)
         }
       })
@@ -212,8 +212,8 @@ describe('useRoses', () => {
     }
 
     const first = prayDecade()
-    expect(first.slice(0, 10).every((c) => !c)).toBe(true)
-    expect(first[10]).toBe(true)
+    expect(first.slice(0, 11).every((c) => !c)).toBe(true)
+    expect(first[11]).toBe(true)
     expect(result.current.getRose(id)).toMatchObject({
       currentBead: 0,
       showNewMysteryBanner: false,
@@ -501,5 +501,115 @@ describe('useRoses', () => {
       result.current.updateRose(id, {mystery: MysteryTypes.Sorrowful2})
     })
     expect(result.current.getRose(id)?.currentBead).toBe(0)
+  })
+
+  describe('cross step', () => {
+    const seedRose = (patch: Record<string, unknown>) => {
+      const rose = {
+        id: 'r1',
+        name: 'A',
+        mystery: MysteryTypes.Joyful1,
+        changeDay: firstSunday,
+        lastChange: '2026-10-04',
+        prayedDays: ['2026-10-29'],
+        showNewMysteryBanner: true,
+        currentBead: 0,
+        ...patch,
+      }
+      localStorage.setItem(ROSES_KEY, JSON.stringify([rose]))
+      return renderHook(() => useRoses())
+    }
+
+    it('advancing from Hail Mary 10 enters the cross step and records nothing', () => {
+      const {result} = seedRose({currentBead: 10})
+      let outcome = {completed: true}
+      act(() => {
+        outcome = result.current.advanceBead('r1')
+      })
+      expect(outcome).toEqual({completed: false})
+      expect(result.current.getRose('r1')).toMatchObject({
+        currentBead: 11,
+        prayedDays: ['2026-10-29'],
+        showNewMysteryBanner: true,
+      })
+    })
+
+    it('advancing from the cross records today and completes', () => {
+      const {result} = seedRose({currentBead: 11})
+      let outcome = {completed: false}
+      act(() => {
+        outcome = result.current.advanceBead('r1')
+      })
+      expect(outcome).toEqual({completed: true})
+      expect(result.current.getRose('r1')).toMatchObject({
+        currentBead: 0,
+        showNewMysteryBanner: false,
+        prayedDays: ['2026-10-29', '2026-10-30'],
+      })
+    })
+
+    it('advancing from the cross on an already prayed day keeps Prayed days unchanged', () => {
+      const {result} = seedRose({
+        currentBead: 11,
+        prayedDays: ['2026-10-29', '2026-10-30'],
+      })
+      let outcome = {completed: false}
+      act(() => {
+        outcome = result.current.advanceBead('r1')
+      })
+      expect(outcome).toEqual({completed: true})
+      expect(result.current.getRose('r1')?.prayedDays).toEqual([
+        '2026-10-29',
+        '2026-10-30',
+      ])
+      expect(result.current.getRose('r1')?.currentBead).toBe(0)
+    })
+
+    it('going back from the cross returns to Hail Mary 10', () => {
+      const {result} = seedRose({currentBead: 11})
+      act(() => result.current.retreatBead('r1'))
+      expect(result.current.getRose('r1')).toMatchObject({
+        currentBead: 10,
+        prayedDays: ['2026-10-29'],
+        showNewMysteryBanner: true,
+      })
+    })
+
+    it('an out-of-range stored rose bead reads as 0', () => {
+      for (const bead of [12, 99, -1, 1.5, '5', null, undefined]) {
+        const {result, unmount} = seedRose({currentBead: bead})
+        expect(result.current.getRose('r1')?.currentBead).toBe(0)
+        expect(result.current.roses[0].currentBead).toBe(0)
+        unmount()
+      }
+      // In-range beads survive untouched
+      const {result} = seedRose({currentBead: 11})
+      expect(result.current.getRose('r1')?.currentBead).toBe(11)
+    })
+
+    it('a malformed stored entry does not discard the other roses', () => {
+      const keep = {
+        id: 'keep',
+        name: 'Keep',
+        mystery: MysteryTypes.Joyful1,
+        changeDay: firstSunday,
+        lastChange: '2026-10-04',
+        prayedDays: [],
+        showNewMysteryBanner: false,
+        currentBead: 3,
+      }
+      localStorage.setItem(ROSES_KEY, JSON.stringify([keep, null]))
+      const {result} = renderHook(() => useRoses())
+      act(() => {
+        result.current.addRose({
+          name: 'New',
+          mystery: MysteryTypes.Sorrowful1,
+          changeDay: firstSunday,
+        })
+      })
+      const stored = JSON.parse(localStorage.getItem(ROSES_KEY) ?? '[]')
+      expect(stored).toContainEqual(keep)
+      expect(stored).toHaveLength(3)
+    })
   })
 })

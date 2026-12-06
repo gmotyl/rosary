@@ -1,7 +1,10 @@
-import {vi, describe, it, expect} from 'vitest'
-import {render, fireEvent, waitFor} from '@testing-library/react'
+import {vi, describe, it, expect, afterEach} from 'vitest'
+import {act, render, fireEvent, waitFor} from '@testing-library/react'
 import {BrowserRouter} from 'react-router-dom'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
+import {CROSS_BEAD} from 'src/consts/beads'
+import {DECADE_FISH_MS} from 'src/components/FishCelebration/FishCelebration'
+import {willCompleteRosary} from 'src/utils/rosaryGroups'
 import {PrayCard} from '../PrayCard'
 
 // vi.hoisted runs before imports — cannot reference imported enums here.
@@ -22,22 +25,65 @@ const mocks = vi.hoisted(() => ({
   restart: vi.fn(),
   prayNext: vi.fn(),
   prayPrev: vi.fn(),
+  // Set by the mocked hook: re-renders the screen after a fake state change
+  refresh: (() => undefined) as () => void,
 }))
 
-vi.mock('src/hooks', () => ({
-  useIntentions: () => ({
-    getIntention: () => mocks.intention,
-    tapBead: mocks.tapBead,
-    jumpToMystery: mocks.jumpToMystery,
-    jumpToGroup: mocks.jumpToGroup,
-    restart: mocks.restart,
-    prayNext: mocks.prayNext,
-    prayPrev: mocks.prayPrev,
-  }),
-}))
+vi.mock('src/hooks', async () => {
+  const {useReducer} = await import('react')
+  return {
+    useIntentions: () => {
+      const [, refresh] = useReducer((n: number) => n + 1, 0)
+      mocks.refresh = refresh
+      return {
+        getIntention: () => mocks.intention,
+        tapBead: mocks.tapBead,
+        jumpToMystery: mocks.jumpToMystery,
+        jumpToGroup: mocks.jumpToGroup,
+        restart: mocks.restart,
+        prayNext: mocks.prayNext,
+        prayPrev: mocks.prayPrev,
+      }
+    },
+  }
+})
 
 const renderInRouter = (ui: React.ReactElement) =>
   render(<BrowserRouter>{ui}</BrowserRouter>)
+
+// Fakes only the bead/mystery step of useIntentions.prayNext on the shared
+// mock intention: it never resets a full decadesPrayed mask nor increments
+// completedRosaries (PrayCard.realHook.test.tsx covers those with the real hook)
+const fakePrayNext = (intention: typeof mocks.intention) => {
+  if (intention.currentBead < CROSS_BEAD) {
+    intention.currentBead += 1
+    return
+  }
+  const completes = willCompleteRosary(intention)
+  intention.decadesPrayed |= 1 << (intention.currentMystery - 1)
+  intention.currentMystery = completes
+    ? MysteryTypes.Complete
+    : intention.currentMystery + 1
+  intention.currentBead = 0
+}
+
+// Renders a live screen: every prayNext mutates the intention and re-renders
+const renderLive = (mystery: MysteryTypes, bead: number, decadesPrayed = 0) => {
+  Object.assign(mocks.intention, {
+    currentMystery: mystery,
+    currentBead: bead,
+    decadesPrayed,
+  })
+  mocks.prayNext.mockReset()
+  mocks.prayNext.mockImplementation((i: typeof mocks.intention) => {
+    fakePrayNext(i)
+    mocks.refresh()
+  })
+  return renderInRouter(<PrayCard id="test" />)
+}
+
+const activeDot = (getByTestId: (id: string) => HTMLElement, idx: number) =>
+  getByTestId(`decade-dot-${idx}`).getAttribute('data-state')
 
 describe('PrayCard', () => {
   it('renders the header, decade dots, the rosary loop, and Next button', () => {
@@ -224,5 +270,127 @@ describe('PrayCard', () => {
     expect(getByTestId('mystery-reference').textContent).toContain(
       'joyful1.description',
     )
+  })
+
+  describe('closing step', () => {
+    afterEach(() => {
+      mocks.prayNext.mockReset()
+      vi.useRealTimers()
+    })
+
+    it('advancing past Hail Mary 10 shows the cross for the same mystery', () => {
+      const {getByTestId, getByText} = renderLive(MysteryTypes.Joyful3, 10)
+      fireEvent.click(getByText(/prayer\.next/))
+      expect(mocks.intention.currentBead).toBe(CROSS_BEAD)
+      expect(getByTestId('closing-veil')).toBeTruthy()
+      expect(getByTestId('rosary-header-subtitle').textContent).toContain(
+        'joyful3',
+      )
+      expect(activeDot(getByTestId, 3)).toBe('active')
+    })
+
+    it('leaving the cross shows the decade fish, then the next Our Father', () => {
+      vi.useFakeTimers()
+      const {getByTestId, getByText, queryByTestId} = renderLive(
+        MysteryTypes.Joyful3,
+        CROSS_BEAD,
+      )
+      fireEvent.click(getByText(/prayer\.next/))
+      expect(getByTestId('fish-celebration')).toBeTruthy()
+      expect(getByTestId('fish-text').textContent).toBe('prayer.fish.decade')
+      act(() => {
+        vi.advanceTimersByTime(DECADE_FISH_MS)
+      })
+      expect(queryByTestId('fish-celebration')).toBeNull()
+      expect(mocks.intention.currentMystery).toBe(MysteryTypes.Joyful4)
+      expect(getByTestId('bead-0').getAttribute('data-state')).toBe('active')
+      expect(activeDot(getByTestId, 4)).toBe('active')
+    })
+
+    it("leaving the cross of a part's last mystery shows the part fish", () => {
+      vi.useFakeTimers()
+      const {getByTestId, getByText, queryByTestId} = renderLive(
+        MysteryTypes.Joyful5,
+        CROSS_BEAD,
+      )
+      fireEvent.click(getByText(/prayer\.next/))
+      expect(getByTestId('fish-text').textContent).toBe(
+        'prayer.fish.partDone.joyful',
+      )
+      // The part fish waits for a tap
+      act(() => {
+        vi.advanceTimersByTime(DECADE_FISH_MS * 3)
+      })
+      expect(getByTestId('fish-celebration')).toBeTruthy()
+      fireEvent.click(getByTestId('fish-celebration'))
+      expect(queryByTestId('fish-celebration')).toBeNull()
+      expect(mocks.intention.currentMystery).toBe(MysteryTypes.Luminous1)
+      expect(getByTestId('bead-0').getAttribute('data-state')).toBe('active')
+    })
+
+    it('completing the rosary shows the rosary fish over the complete screen', () => {
+      const {getByTestId, getByText, queryByTestId} = renderLive(
+        MysteryTypes.Glorious5,
+        CROSS_BEAD,
+      )
+      fireEvent.click(getByText(/prayer\.next/))
+      expect(mocks.intention.currentMystery).toBe(MysteryTypes.Complete)
+      expect(getByTestId('fish-text').textContent).toBe('prayer.fish.rosary')
+      // The complete screen is already underneath
+      expect(getByTestId('pray-reload-button')).toBeTruthy()
+      fireEvent.click(getByTestId('fish-celebration'))
+      expect(queryByTestId('fish-celebration')).toBeNull()
+      expect(getByText('prayer.rosaryCompleteTitle')).toBeTruthy()
+    })
+
+    it('the input that closes a fish does not advance a bead', () => {
+      const {getByTestId, getByText, queryByTestId} = renderLive(
+        MysteryTypes.Joyful5,
+        CROSS_BEAD,
+      )
+      const vibrate = vi.fn(() => true)
+      Object.defineProperty(navigator, 'vibrate', {
+        configurable: true,
+        writable: true,
+        value: vibrate,
+      })
+      try {
+        // Each advance key closes the fish: no advance, no pulse
+        for (const key of ['ArrowRight', 'Enter', ' ', 'PageDown']) {
+          Object.assign(mocks.intention, {
+            currentMystery: MysteryTypes.Joyful5,
+            currentBead: CROSS_BEAD,
+          })
+          fireEvent.click(getByText(/prayer\.next/))
+          expect(getByTestId('fish-celebration')).toBeTruthy()
+          mocks.prayNext.mockClear()
+          vibrate.mockClear()
+          fireEvent.keyDown(document.body, {key})
+          expect(queryByTestId('fish-celebration')).toBeNull()
+          expect(mocks.prayNext).not.toHaveBeenCalled()
+          expect(vibrate).not.toHaveBeenCalled()
+          expect(mocks.intention.currentBead).toBe(0)
+        }
+
+        // Once closed, the next key advances again
+        fireEvent.keyDown(document.body, {key: 'ArrowRight'})
+        expect(mocks.intention.currentBead).toBe(1)
+
+        // Tap closes the fish: no advance
+        Object.assign(mocks.intention, {
+          currentMystery: MysteryTypes.Luminous2,
+          currentBead: CROSS_BEAD,
+        })
+        fireEvent.click(getByText(/prayer\.next/))
+        expect(getByTestId('fish-celebration')).toBeTruthy()
+        mocks.prayNext.mockClear()
+        fireEvent.click(getByTestId('fish-celebration'))
+        expect(queryByTestId('fish-celebration')).toBeNull()
+        expect(mocks.prayNext).not.toHaveBeenCalled()
+        expect(mocks.intention.currentBead).toBe(0)
+      } finally {
+        delete (navigator as {vibrate?: unknown}).vibrate
+      }
+    })
   })
 })

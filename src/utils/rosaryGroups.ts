@@ -56,3 +56,19 @@ export const willCompleteRosary = (intention: IIntention): boolean => {
     intention.currentMystery >= MysteryTypes.Glorious5
   )
 }
+
+// The fifth mystery closes its group (part)
+export const isLastOfGroup = (mystery: MysteryTypes): boolean =>
+  mystery >= MysteryTypes.Joyful1 &&
+  mystery <= MysteryTypes.Glorious5 &&
+  decadeIndex(mystery) === 5
+
+const GROUP_ORDER = [
+  MysteryGroup.Joyful,
+  MysteryGroup.Luminous,
+  MysteryGroup.Sorrowful,
+  MysteryGroup.Glorious,
+]
+
+export const nextGroup = (group: MysteryGroup): MysteryGroup =>
+  GROUP_ORDER[(GROUP_ORDER.indexOf(group) + 1) % GROUP_ORDER.length]

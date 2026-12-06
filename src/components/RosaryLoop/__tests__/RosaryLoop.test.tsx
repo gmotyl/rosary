@@ -1,8 +1,37 @@
 import {describe, it, expect, vi} from 'vitest'
-import {render, fireEvent} from '@testing-library/react'
+import {render, fireEvent, within, act} from '@testing-library/react'
 
+import i18n from 'src/i18n'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
+import {CROSS_BEAD, LAST_HAIL_MARY} from 'src/consts/beads'
 import {RosaryLoop} from '../RosaryLoop'
+
+// The closing captions are asserted in Polish, so use the real i18n instance
+vi.unmock('react-i18next')
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+const mockMatchMedia = (reduced: boolean) => {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: reduced && query === REDUCED_MOTION,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }))
+}
+
+const SLOT_ANGLE = (2 * Math.PI) / 13
+
+// Current ring rotation in radians, read from the rotator's transform
+const rotationOf = (el: HTMLElement): number => {
+  const match = /rotate\((-?[\d.e-]+)rad\)/.exec(getComputedStyle(el).transform)
+  expect(match).not.toBeNull()
+  return Number(match![1])
+}
 
 const baseProps = {
   imageSrc: '/img/1.jpg',
@@ -359,5 +388,277 @@ describe('RosaryLoop', () => {
     expect((getByTestId('rosary-loop') as HTMLElement).style.touchAction).toBe(
       'none',
     )
+  })
+})
+
+describe('RosaryLoop cross step', () => {
+  const originalMatchMedia = window.matchMedia
+
+  beforeAll(async () => {
+    await i18n.changeLanguage('pl')
+  })
+
+  beforeEach(() => {
+    mockMatchMedia(false)
+  })
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia
+  })
+
+  it('cross step dims the ring and fills all ten Hail Marys', () => {
+    const {getByTestId} = render(
+      <RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />,
+    )
+    expect(getByTestId('bead-rotator')).toHaveStyle({opacity: '0.28'})
+    for (let bead = 1; bead <= LAST_HAIL_MARY; bead++) {
+      expect(getByTestId(`bead-${bead}`)).toHaveAttribute('data-state', 'past')
+    }
+    // The Our Father belongs to the next decade: it stays empty
+    expect(getByTestId('bead-0')).toHaveAttribute('data-state', 'future')
+    // No bead pulses: the cross itself is the active step
+    expect(
+      getByTestId('bead-rotator').querySelector('[data-state="active"]'),
+    ).toBeNull()
+
+    // Outside the cross the ring is not dimmed
+    const other = render(<RosaryLoop {...baseProps} currentBead={4} />)
+    expect(within(other.container).getByTestId('bead-rotator')).not.toHaveStyle(
+      {
+        opacity: '0.28',
+      },
+    )
+  })
+
+  it('cross step shows the veil with both closing prayers', () => {
+    const {getByTestId, queryByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={LAST_HAIL_MARY} />,
+    )
+    expect(queryByTestId('closing-veil')).toBeNull()
+    expect(getByTestId('rosary-picture')).not.toHaveStyle({
+      filter: 'saturate(.4) brightness(.55)',
+    })
+
+    rerender(<RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />)
+    const image = getByTestId('rosary-image')
+    const veil = within(image).getByTestId('closing-veil')
+    // The painting is darkened under a parchment veil
+    expect(getByTestId('rosary-picture')).toHaveStyle({
+      filter: 'saturate(.4) brightness(.55)',
+    })
+    expect(veil).toHaveStyle({backgroundColor: 'rgba(251, 248, 242, 0.88)'})
+    expect(within(veil).getByTestId('closing-cross')).toBeInTheDocument()
+    const glory = within(veil).getByText('Chwała Ojcu')
+    const fatima = within(veil).getByText('O mój Jezu')
+    for (const caption of [glory, fatima]) {
+      expect(getComputedStyle(caption).fontFamily).toMatch(/Georgia/)
+    }
+    // Cross first, then Glory Be, then O my Jesus
+    expect(
+      within(veil).getByTestId('closing-cross').compareDocumentPosition(glory) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      glory.compareDocumentPosition(fatima) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('cross step shows the continue hint', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={LAST_HAIL_MARY} />,
+    )
+    // Off the cross the hint only holds its space: hidden from sight and AT
+    expect(getByTestId('closing-hint')).not.toBeVisible()
+    expect(getByTestId('closing-hint')).toHaveAttribute('aria-hidden', 'true')
+
+    rerender(<RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />)
+    const hint = getByTestId('closing-hint')
+    expect(hint).toBeVisible()
+    expect(hint).not.toHaveAttribute('aria-hidden')
+    expect(hint).toHaveTextContent('Dotknij, aby kontynuować')
+    // Below the stage, not on top of it
+    const stage = getByTestId('rosary-loop')
+    expect(stage).not.toContainElement(hint)
+    expect(
+      stage.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('the continue hint keeps its space off the cross', () => {
+    // Rendered at every bead, so nothing below the stage shifts at the cross
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={0} />,
+    )
+    const offCross = getByTestId('closing-hint')
+    expect(offCross).toHaveStyle({visibility: 'hidden'})
+    expect(offCross).toHaveAttribute('aria-hidden', 'true')
+    // Same text in place, so the reserved line has the hint's height
+    expect(offCross.textContent).toBe('Dotknij, aby kontynuować')
+
+    rerender(<RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />)
+    const onCross = getByTestId('closing-hint')
+    expect(onCross).toBe(offCross)
+    expect(onCross).toHaveStyle({visibility: 'visible'})
+  })
+
+  it('entering and leaving the cross within a mystery does not rotate', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={LAST_HAIL_MARY} />,
+    )
+    const rotator = getByTestId('bead-rotator')
+    const atTen = rotationOf(rotator)
+
+    rerender(<RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />)
+    expect(rotationOf(rotator)).toBeCloseTo(atTen)
+    rerender(<RosaryLoop {...baseProps} currentBead={LAST_HAIL_MARY} />)
+    expect(rotationOf(rotator)).toBeCloseTo(atTen)
+
+    // Opening the screen on the cross keeps the Hail Mary 10 rotation too
+    const reopened = render(
+      <RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />,
+    )
+    expect(
+      rotationOf(within(reopened.container).getByTestId('bead-rotator')),
+    ).toBeCloseTo(atTen)
+  })
+
+  it('leaving the cross to the next mystery turns two slots', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />,
+    )
+    const rotator = getByTestId('bead-rotator')
+    const atCross = rotationOf(rotator)
+
+    rerender(
+      <RosaryLoop
+        {...baseProps}
+        currentMystery={MysteryTypes.Joyful2}
+        currentBead={0}
+      />,
+    )
+    // Forward through the gap, animated rather than snapped
+    expect(rotationOf(rotator)).toBeCloseTo(atCross - 2 * SLOT_ANGLE)
+    expect(getComputedStyle(rotator).transition).not.toBe('none')
+  })
+
+  it('cross veil has no fade under reduced motion', () => {
+    const animated = render(
+      <RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />,
+    )
+    const fadingVeil = animated.getByTestId('closing-veil')
+    expect(fadingVeil).toHaveAttribute('data-animated', 'true')
+    expect(getComputedStyle(fadingVeil).animation).not.toBe('')
+    expect(
+      getComputedStyle(animated.getByTestId('bead-rotator')).transition,
+    ).toMatch(/opacity/)
+    animated.unmount()
+
+    mockMatchMedia(true)
+    const {getByTestId} = render(
+      <RosaryLoop {...baseProps} currentBead={CROSS_BEAD} />,
+    )
+    const veil = getByTestId('closing-veil')
+    expect(veil).toHaveAttribute('data-animated', 'false')
+    expect(getComputedStyle(veil).animation).toBe('')
+    // The ring dims at once too
+    expect(
+      getComputedStyle(getByTestId('bead-rotator')).transition,
+    ).not.toMatch(/opacity/)
+  })
+
+  it('tapping the cross advances and the previous bead retreats', () => {
+    const onAdvance = vi.fn()
+    const onRetreat = vi.fn()
+    const {getByTestId} = render(
+      <RosaryLoop
+        {...baseProps}
+        onAdvance={onAdvance}
+        onRetreat={onRetreat}
+        currentBead={CROSS_BEAD}
+      />,
+    )
+    fireEvent.click(getByTestId('closing-veil'))
+    expect(onAdvance).toHaveBeenCalledTimes(1)
+    expect(onRetreat).not.toHaveBeenCalled()
+
+    // Back to Hail Mary 10 is the previous bead, as from any other bead
+    fireEvent.click(getByTestId('bead-10').querySelector('button')!)
+    expect(onRetreat).toHaveBeenCalledTimes(1)
+    expect(onAdvance).toHaveBeenCalledTimes(1)
+
+    // There is no bead after the cross: the Our Father is not clickable
+    fireEvent.click(getByTestId('bead-0').querySelector('button')!)
+    expect(onAdvance).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('RosaryLoop ring transitions after a jump', () => {
+  // Hold animation frames so a bead change can land before the restore frame
+  let frames: Map<number, FrameRequestCallback>
+  let nextId: number
+
+  beforeEach(() => {
+    frames = new Map()
+    nextId = 1
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextId++
+      frames.set(id, cb)
+      return id
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      frames.delete(id)
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const flushFrames = () =>
+    act(() => {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((cb) => cb(0))
+    })
+
+  it('keeps ring transitions when the cross is tapped before the next frame after a jump', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={0} />,
+    )
+    const rotator = getByTestId('bead-rotator')
+
+    // Non-adjacent jump: snaps with transitions off until the next frame
+    rerender(
+      <RosaryLoop
+        {...baseProps}
+        currentMystery={MysteryTypes.Joyful3}
+        currentBead={LAST_HAIL_MARY}
+      />,
+    )
+    expect(getComputedStyle(rotator).transition).toBe('none')
+
+    // Same-slot step lands before that frame fires
+    rerender(
+      <RosaryLoop
+        {...baseProps}
+        currentMystery={MysteryTypes.Joyful3}
+        currentBead={CROSS_BEAD}
+      />,
+    )
+    flushFrames()
+    expect(getComputedStyle(rotator).transition).not.toBe('none')
+  })
+
+  it('keeps ring transitions when an adjacent bead is tapped before the next frame after a jump', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={0} />,
+    )
+    const rotator = getByTestId('bead-rotator')
+
+    rerender(<RosaryLoop {...baseProps} currentBead={5} />)
+    expect(getComputedStyle(rotator).transition).toBe('none')
+    rerender(<RosaryLoop {...baseProps} currentBead={6} />)
+    flushFrames()
+    expect(getComputedStyle(rotator).transition).not.toBe('none')
   })
 })

@@ -1,6 +1,10 @@
-import {Avatar, Box, ButtonBase} from '@mui/material'
+import {Avatar, Box, ButtonBase, Typography} from '@mui/material'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import {keyframes} from '@emotion/react'
 import {useEffect, useRef, useState} from 'react'
+import {useTranslation} from 'react-i18next'
+
+import {CROSS_BEAD, LAST_HAIL_MARY} from 'src/consts/beads'
 
 const SLOT_COUNT = 13 // 11 beads + 2 visual gaps
 const SLOT_ANGLE = (2 * Math.PI) / SLOT_COUNT
@@ -10,6 +14,10 @@ const HM_BEAD_SIZE = 22
 const OF_BEAD_SIZE = 30
 const IMAGE_SIZE = 200
 const TRANSITION = 'transform 400ms cubic-bezier(0.4, 0, 0.2, 1)'
+// Ring and painting dim, and the veil fades in, over this long (mockup)
+const CLOSING_FADE = '700ms'
+const RING_DIMMED_OPACITY = 0.28
+const SERIF = 'Georgia,"Times New Roman",serif'
 const SWIPE_MIN_DISTANCE = 50
 
 // Movement beyond this many px (on either axis) is a drag, not a tap.
@@ -23,13 +31,19 @@ const isSwipe = (dx: number, dy: number) =>
 
 // Slot 0 = OF, slot 1 = gap (between OF and HM1),
 // slots 2..11 = HM1..HM10, slot 12 = gap (between HM10 and OF — "Glory Be" position).
+// The cross step keeps HM10 at the bottom: the ring does not turn onto it.
 const slotForBead = (beadIndex: number): number =>
-  beadIndex === 0 ? 0 : beadIndex + 1
+  beadIndex === 0 ? 0 : Math.min(beadIndex, LAST_HAIL_MARY) + 1
 
 // Slot 0 sits at the top (-π/2). Active bead lands at the bottom (+π/2).
 const baseAngle = (slot: number) => -Math.PI / 2 + slot * SLOT_ANGLE
 const rotationForActive = (activeSlot: number) =>
   Math.PI / 2 - baseAngle(activeSlot)
+
+const fadeIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`
 
 const pulse = keyframes`
   0%, 100% {
@@ -59,7 +73,14 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
   onRetreat,
   swipeEnabled = true,
 }) => {
+  const {t} = useTranslation()
+  // noSsr reads the query on the first render, so no fade flashes in
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', {
+    noSsr: true,
+  })
+  const animated = !reducedMotion
   const activeSlot = slotForBead(currentBead)
+  const onCross = currentBead === CROSS_BEAD
 
   // Cumulative rotation grows/shrinks unbounded so CSS interpolates the path
   // we choose (forward through the gap, backward, or snap on jump).
@@ -71,33 +92,57 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
   const prevMysteryRef = useRef(currentMystery)
   const swipeStartRef = useRef<{x: number; y: number} | null>(null)
   const suppressClickRef = useRef(false)
+  // Frame that turns transitions back on after a jump snap. Later bead
+  // changes must not cancel it, or the ring keeps snapping afterwards.
+  const restoreFrameRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (restoreFrameRef.current !== null)
+        cancelAnimationFrame(restoreFrameRef.current)
+    },
+    [],
+  )
 
   useEffect(() => {
     const prevBead = prevBeadRef.current
     const prevMystery = prevMysteryRef.current
     if (prevBead === currentBead && prevMystery === currentMystery) return
 
-    // Update refs up front so the early return in the jump branch below does
-    // not skip them and leave stale prev values for the next render.
+    // Update refs up front so the same-slot early return below does not skip
+    // them and leave stale prev values for the next render.
     prevBeadRef.current = currentBead
     prevMysteryRef.current = currentMystery
 
     const mysteryChanged = prevMystery !== currentMystery
     const beadDelta = currentBead - prevBead
+    // HM10 and the cross share a slot, so moving between them does not turn
+    const sameSlot = slotForBead(prevBead) === slotForBead(currentBead)
+
+    if (!mysteryChanged && sameSlot) return
 
     if (!mysteryChanged && beadDelta === 1) {
       setRotation((r) => r - SLOT_ANGLE)
     } else if (!mysteryChanged && beadDelta === -1) {
       setRotation((r) => r + SLOT_ANGLE)
-    } else if (mysteryChanged && prevBead === 10 && currentBead === 0) {
+    } else if (
+      mysteryChanged &&
+      slotForBead(prevBead) === slotForBead(LAST_HAIL_MARY) &&
+      currentBead === 0
+    ) {
+      // Forward through the gap to the next Our Father, from HM10 (old data)
+      // or from the cross
       setRotation((r) => r - 2 * SLOT_ANGLE)
     } else {
       setTransitionsOn(false)
       setRotation(rotationForActive(slotForBead(currentBead)))
-      const id = requestAnimationFrame(() => setTransitionsOn(true))
-      return () => cancelAnimationFrame(id)
+      if (restoreFrameRef.current !== null)
+        cancelAnimationFrame(restoreFrameRef.current)
+      restoreFrameRef.current = requestAnimationFrame(() => {
+        restoreFrameRef.current = null
+        setTransitionsOn(true)
+      })
     }
-    return undefined
   }, [currentBead, currentMystery])
 
   useEffect(() => {
@@ -174,121 +219,206 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
     e.stopPropagation()
   }
 
+  const closingFade = animated ? ` ${CLOSING_FADE} ease` : null
+
   return (
-    <Box
-      sx={{
-        position: 'relative',
-        width: STAGE_SIZE,
-        height: STAGE_SIZE,
-        mx: 'auto',
-        userSelect: 'none',
-      }}
-      // none so vertical swipes reach us instead of starting a browser scroll
-      // (which would end the gesture with pointercancel); page scroll must start
-      // outside the stage. Inline rather than sx because jsdom drops
-      // touch-action from stylesheets
-      style={{touchAction: 'none'}}
-      onPointerDown={handlePointerDown}
-      onClickCapture={handleClickCapture}
-      // A native image drag on desktop would end the gesture with
-      // pointercancel instead of pointerup, losing the swipe
-      onDragStart={(e: React.DragEvent) => e.preventDefault()}
-      data-testid="rosary-loop"
-    >
+    <>
       <Box
-        onClick={onAdvance}
-        data-testid="rosary-image"
         sx={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          width: IMAGE_SIZE,
-          height: IMAGE_SIZE,
-          marginLeft: `-${IMAGE_SIZE / 2}px`,
-          marginTop: `-${IMAGE_SIZE / 2}px`,
-          borderRadius: '50%',
-          overflow: 'hidden',
-          boxShadow: 4,
-          cursor: 'pointer',
-          opacity: imageOpacity,
-          transition: 'opacity 200ms ease-in-out',
+          position: 'relative',
+          width: STAGE_SIZE,
+          height: STAGE_SIZE,
+          mx: 'auto',
+          userSelect: 'none',
         }}
+        // none so vertical swipes reach us instead of starting a browser scroll
+        // (which would end the gesture with pointercancel); page scroll must start
+        // outside the stage. Inline rather than sx because jsdom drops
+        // touch-action from stylesheets
+        style={{touchAction: 'none'}}
+        onPointerDown={handlePointerDown}
+        onClickCapture={handleClickCapture}
+        // A native image drag on desktop would end the gesture with
+        // pointercancel instead of pointerup, losing the swipe
+        onDragStart={(e: React.DragEvent) => e.preventDefault()}
+        data-testid="rosary-loop"
       >
-        <Avatar
-          src={displayedSrc}
-          alt=""
-          sx={{width: '100%', height: '100%'}}
-        />
-      </Box>
-
-      <Box
-        data-testid="bead-rotator"
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          transform: `rotate(${rotation}rad)`,
-          transition: transitionsOn ? TRANSITION : 'none',
-          pointerEvents: 'none',
-        }}
-      >
-        {Array.from({length: 11}, (_, beadIndex) => {
-          const slot = slotForBead(beadIndex)
-          const angle = baseAngle(slot)
-          const cx = STAGE_SIZE / 2
-          const cy = STAGE_SIZE / 2
-          const x = cx + Math.cos(angle) * RING_RADIUS
-          const y = cy + Math.sin(angle) * RING_RADIUS
-          const size = beadIndex === 0 ? OF_BEAD_SIZE : HM_BEAD_SIZE
-
-          const isActive = beadIndex === currentBead
-          const isPast = beadIndex < currentBead
-          const isNext = beadIndex === currentBead + 1
-          const isPrev = beadIndex === currentBead - 1
-          const clickable = isNext || isPrev
-
-          const onClick = isNext ? onAdvance : isPrev ? onRetreat : undefined
-          const state = isActive ? 'active' : isPast ? 'past' : 'future'
-
-          return (
+        <Box
+          onClick={onAdvance}
+          data-testid="rosary-image"
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            width: IMAGE_SIZE,
+            height: IMAGE_SIZE,
+            marginLeft: `-${IMAGE_SIZE / 2}px`,
+            marginTop: `-${IMAGE_SIZE / 2}px`,
+            borderRadius: '50%',
+            overflow: 'hidden',
+            boxShadow: 4,
+            cursor: 'pointer',
+            opacity: imageOpacity,
+            transition: 'opacity 200ms ease-in-out',
+          }}
+        >
+          <Avatar
+            src={displayedSrc}
+            alt=""
+            data-testid="rosary-picture"
+            sx={{
+              width: '100%',
+              height: '100%',
+              // Darkened under the veil at the cross step
+              filter: onCross ? 'saturate(.4) brightness(.55)' : 'none',
+              transition: closingFade ? `filter${closingFade}` : 'none',
+            }}
+          />
+          {onCross && (
             <Box
-              key={beadIndex}
-              data-testid={`bead-${beadIndex}`}
-              data-state={state}
-              data-bead-kind={beadIndex === 0 ? 'of' : 'hm'}
+              data-testid="closing-veil"
+              data-animated={animated ? 'true' : 'false'}
               sx={{
                 position: 'absolute',
-                left: x - size / 2,
-                top: y - size / 2,
-                width: size,
-                height: size,
+                inset: 0,
+                display: 'grid',
+                placeItems: 'center',
+                textAlign: 'center',
+                backgroundColor: 'rgba(251, 248, 242, 0.88)',
+                color: 'primary.main',
+                ...(animated && {
+                  animation: `${fadeIn}${closingFade} both`,
+                }),
               }}
             >
-              <ButtonBase
-                disabled={!clickable}
-                onClick={onClick}
-                focusRipple
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  borderRadius: '50%',
-                  border: '2px solid',
-                  borderColor: 'primary.main',
-                  backgroundColor:
-                    isPast || isActive ? 'primary.main' : 'background.paper',
-                  pointerEvents: clickable ? 'auto' : 'none',
-                  cursor: clickable ? 'pointer' : 'default',
-                  animation: isActive
-                    ? `${pulse} 1.4s ease-in-out infinite`
-                    : 'none',
-                  boxShadow: isActive
-                    ? '0 0 0 4px rgba(136, 14, 79, 0.25)'
-                    : 'none',
-                }}
-              />
+              <Box>
+                <Box
+                  component="svg"
+                  data-testid="closing-cross"
+                  aria-hidden="true"
+                  width={34}
+                  height={48}
+                  viewBox="0 0 34 48"
+                  sx={{display: 'block', mx: 'auto', mb: 0.5}}
+                >
+                  <path
+                    d="M14 0h6v14h14v6H20v28h-6V20H0v-6h14z"
+                    fill="currentColor"
+                  />
+                </Box>
+                {(['glory', 'fatima'] as const).map((key) => (
+                  <Typography
+                    key={key}
+                    component="p"
+                    sx={{
+                      fontFamily: SERIF,
+                      fontWeight: 600,
+                      fontSize: 17,
+                      lineHeight: 1.25,
+                      mt: key === 'fatima' ? 0.25 : 0,
+                    }}
+                  >
+                    {t(`prayer.closing.${key}`)}
+                  </Typography>
+                ))}
+              </Box>
             </Box>
-          )
-        })}
+          )}
+        </Box>
+
+        <Box
+          data-testid="bead-rotator"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            transform: `rotate(${rotation}rad)`,
+            transition: !transitionsOn
+              ? 'none'
+              : closingFade
+              ? `${TRANSITION}, opacity${closingFade}`
+              : TRANSITION,
+            // Dimmed at the cross step; the beads still show the decade prayed
+            opacity: onCross ? RING_DIMMED_OPACITY : 1,
+            pointerEvents: 'none',
+          }}
+        >
+          {Array.from({length: 11}, (_, beadIndex) => {
+            const slot = slotForBead(beadIndex)
+            const angle = baseAngle(slot)
+            const cx = STAGE_SIZE / 2
+            const cy = STAGE_SIZE / 2
+            const x = cx + Math.cos(angle) * RING_RADIUS
+            const y = cy + Math.sin(angle) * RING_RADIUS
+            const size = beadIndex === 0 ? OF_BEAD_SIZE : HM_BEAD_SIZE
+
+            const isActive = beadIndex === currentBead
+            // At the cross the Our Father belongs to the next decade: left empty
+            const isPast =
+              beadIndex < currentBead && !(onCross && beadIndex === 0)
+            const isNext = beadIndex === currentBead + 1
+            const isPrev = beadIndex === currentBead - 1
+            const clickable = isNext || isPrev
+
+            const onClick = isNext ? onAdvance : isPrev ? onRetreat : undefined
+            const state = isActive ? 'active' : isPast ? 'past' : 'future'
+
+            return (
+              <Box
+                key={beadIndex}
+                data-testid={`bead-${beadIndex}`}
+                data-state={state}
+                data-bead-kind={beadIndex === 0 ? 'of' : 'hm'}
+                sx={{
+                  position: 'absolute',
+                  left: x - size / 2,
+                  top: y - size / 2,
+                  width: size,
+                  height: size,
+                }}
+              >
+                <ButtonBase
+                  disabled={!clickable}
+                  onClick={onClick}
+                  focusRipple
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '50%',
+                    border: '2px solid',
+                    borderColor: 'primary.main',
+                    backgroundColor:
+                      isPast || isActive ? 'primary.main' : 'background.paper',
+                    pointerEvents: clickable ? 'auto' : 'none',
+                    cursor: clickable ? 'pointer' : 'default',
+                    animation: isActive
+                      ? `${pulse} 1.4s ease-in-out infinite`
+                      : 'none',
+                    boxShadow: isActive
+                      ? '0 0 0 4px rgba(136, 14, 79, 0.25)'
+                      : 'none',
+                  }}
+                />
+              </Box>
+            )
+          })}
+        </Box>
       </Box>
-    </Box>
+      {/* Rendered at every bead so its line is always reserved: content
+          below the stage does not shift at the cross. Off the cross it is
+          invisible and hidden from assistive tech. */}
+      <Typography
+        data-testid="closing-hint"
+        aria-hidden={onCross ? undefined : true}
+        sx={{
+          mt: 1,
+          textAlign: 'center',
+          fontSize: 12,
+          color: 'text.secondary',
+          visibility: onCross ? 'visible' : 'hidden',
+        }}
+      >
+        {t('prayer.closing.hint')}
+      </Typography>
+    </>
   )
 }

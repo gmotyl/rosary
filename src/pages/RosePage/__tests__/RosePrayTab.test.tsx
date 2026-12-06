@@ -118,11 +118,11 @@ describe('RosePrayTab', () => {
   })
 
   it('finishing the decade records today and celebrates', () => {
-    seed({currentBead: 10, showNewMysteryBanner: true})
+    seed({currentBead: 11, showNewMysteryBanner: true})
     renderAt('/rose/r1/pray')
     expect(screen.getByTestId('rose-new-mystery-banner')).toBeInTheDocument()
 
-    // Tap the centre image: advance from bead 10 completes the decade
+    // Tap the centre image: advance from the cross (11) completes the decade
     fireEvent.click(screen.getByTestId('rosary-image'))
 
     const rose = stored()
@@ -142,7 +142,7 @@ describe('RosePrayTab', () => {
   })
 
   it('second decade same day keeps prayed days', () => {
-    seed({currentBead: 10, prayedDays: [today]})
+    seed({currentBead: 11, prayedDays: [today]})
     renderAt('/rose/r1/pray')
 
     // Volume/arrow keys advance through useAdvanceKeys
@@ -155,8 +155,8 @@ describe('RosePrayTab', () => {
     expect(screen.queryByTestId('fish-celebration')).toBeNull()
     expect(stored().currentBead).toBe(0)
 
-    // Another full decade: Our Father + 10 Hail Marys, then complete
-    for (let i = 0; i < 11; i++) pressKey()
+    // Another full decade: Our Father + 10 Hail Marys + the cross, then complete
+    for (let i = 0; i < 12; i++) pressKey()
     expect(stored().currentBead).toBe(0)
     expect(stored().prayedDays).toEqual([today])
     expect(screen.getByTestId('fish-celebration')).toHaveTextContent(
@@ -165,7 +165,7 @@ describe('RosePrayTab', () => {
   })
 
   it('key dismissing the celebration does not advance a bead', () => {
-    seed({currentBead: 10})
+    seed({currentBead: 11})
     renderAt('/rose/r1/pray')
     fireEvent.click(screen.getByTestId('rosary-image'))
     expect(screen.getByTestId('fish-celebration')).toBeInTheDocument()
@@ -214,6 +214,72 @@ describe('RosePrayTab', () => {
     expect(screen.getByTestId('rose-mystery-heading')).toBeInTheDocument()
     expect(screen.queryByTestId('rose-new-mystery-banner')).toBeNull()
     expect(stored().mystery).toBe(MysteryTypes.Joyful1)
+  })
+
+  it('rose: Hail Mary 10 leads to the cross without a celebration', () => {
+    seed({currentBead: 10})
+    renderAt('/rose/r1/pray')
+    // Outside the cross the centre shows the rose mystery image, no veil
+    expect(
+      screen.getByTestId('rosary-image').querySelector('img'),
+    ).toHaveAttribute('src', getMystery(MysteryTypes.Joyful1, t).image)
+    expect(screen.queryByTestId('closing-veil')).toBeNull()
+
+    pressKey()
+
+    expect(stored().currentBead).toBe(11)
+    expect(stored().prayedDays).toEqual([])
+    expect(screen.getByTestId('closing-veil')).toBeInTheDocument()
+    expect(screen.queryByTestId('fish-celebration')).toBeNull()
+    expect(screen.getByTestId('rose-today-status')).toHaveTextContent(
+      'Dziś: jeszcze nie odmówiono',
+    )
+  })
+
+  it('rose: leaving the cross records today and opens the month celebration', () => {
+    seed({currentBead: 11})
+    renderAt('/rose/r1/pray')
+
+    pressKey()
+
+    expect(stored().prayedDays).toEqual([today])
+    expect(stored().currentBead).toBe(0)
+    const celebration = screen.getByTestId('fish-celebration')
+    // The month counter, not a Rosary-mode closing text
+    expect(celebration).toHaveTextContent(
+      `1 z ${daysInMonth} dni ${monthLabel()}`,
+    )
+    expect(screen.queryByTestId('fish-text')).toBeNull()
+    expect(screen.getByTestId('bead-0')).toHaveAttribute('data-state', 'active')
+    expect(screen.queryByTestId('closing-veil')).toBeNull()
+  })
+
+  it('rose: back from the cross records nothing', () => {
+    seed({currentBead: 11})
+    renderAt('/rose/r1/pray')
+
+    fireEvent.click(screen.getByTestId('bead-10').querySelector('button')!)
+
+    expect(stored().currentBead).toBe(10)
+    expect(stored().prayedDays).toEqual([])
+    expect(screen.queryByTestId('fish-celebration')).toBeNull()
+    expect(screen.queryByTestId('closing-veil')).toBeNull()
+    expect(screen.getByTestId('bead-10')).toHaveAttribute(
+      'data-state',
+      'active',
+    )
+  })
+
+  it('rose: cross and decade pulses', () => {
+    seed({currentBead: 10})
+    renderAt('/rose/r1/pray')
+
+    pressKey()
+    expect(vibrate).toHaveBeenLastCalledWith(PULSE_PATTERNS.cross)
+
+    pressKey()
+    expect(vibrate).toHaveBeenLastCalledWith(PULSE_PATTERNS.decade)
+    expect(vibrate).toHaveBeenCalledTimes(2)
   })
 
   it('today status follows the new day at midnight while mounted', () => {

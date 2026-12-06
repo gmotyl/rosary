@@ -52,7 +52,26 @@
     "resetTitle": "Zacząć ten różaniec od początku?",
     "resetBody": "Twój postęp w bieżącym różańcu zostanie usunięty i zaczniesz od pierwszej tajemnicy.",
     "resetConfirm": "Zacznij od nowa",
-    "cancel": "Anuluj"
+    "cancel": "Anuluj",
+    "closing": {
+      "glory": "Chwała Ojcu",
+      "fatima": "O mój Jezu",
+      "hint": "Dotknij, aby kontynuować"
+    },
+    "fish": {
+      "decade": "Odmówione\nChwała Panu!",
+      "rosary": "Różaniec ukończony\nChwała Panu!",
+      "partDone": {
+        "joyful": "Część radosna ukończona\nChwała Panu!",
+        "luminous": "Część światła ukończona\nChwała Panu!",
+        "sorrowful": "Część bolesna ukończona\nChwała Panu!"
+      },
+      "partNext": {
+        "luminous": "Dotknij, aby przejść do części światła",
+        "sorrowful": "Dotknij, aby przejść do części bolesnej",
+        "glorious": "Dotknij, aby przejść do części chwalebnej"
+      }
+    }
   },
   "mysteries": {
     "groupName": {

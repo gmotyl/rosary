@@ -7,6 +7,8 @@ import {
   ALL_DECADES_MASK,
   bitForMystery,
   willCompleteRosary,
+  isLastOfGroup,
+  nextGroup,
 } from '../rosaryGroups'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
 import {IIntention} from 'src/pages/IntentionPage/Interface'
@@ -103,5 +105,28 @@ describe('willCompleteRosary', () => {
     expect(willCompleteRosary(intention(MysteryTypes.Glorious4, 0b111))).toBe(
       false,
     )
+  })
+})
+
+describe('isLastOfGroup', () => {
+  it('isLastOfGroup is true only for the fifth mystery of each group', () => {
+    const last = [
+      MysteryTypes.Joyful5,
+      MysteryTypes.Luminous5,
+      MysteryTypes.Sorrowful5,
+      MysteryTypes.Glorious5,
+    ]
+    for (let m = MysteryTypes.Joyful1; m <= MysteryTypes.Glorious5; m++) {
+      expect(isLastOfGroup(m)).toBe(last.includes(m))
+    }
+  })
+})
+
+describe('nextGroup', () => {
+  it('nextGroup cycles through the four groups', () => {
+    expect(nextGroup(MysteryGroup.Joyful)).toBe(MysteryGroup.Luminous)
+    expect(nextGroup(MysteryGroup.Luminous)).toBe(MysteryGroup.Sorrowful)
+    expect(nextGroup(MysteryGroup.Sorrowful)).toBe(MysteryGroup.Glorious)
+    expect(nextGroup(MysteryGroup.Glorious)).toBe(MysteryGroup.Joyful)
   })
 })

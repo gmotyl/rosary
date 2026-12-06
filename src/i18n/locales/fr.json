@@ -52,7 +52,26 @@
     "resetTitle": "Recommencer ce rosaire depuis le début ?",
     "resetBody": "Votre progression dans le rosaire en cours sera effacée et vous recommencerez au premier mystère.",
     "resetConfirm": "Recommencer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "closing": {
+      "glory": "Gloire au Père",
+      "fatima": "Ô mon Jésus",
+      "hint": "Touchez pour continuer"
+    },
+    "fish": {
+      "decade": "Priée\nLoué soit le Seigneur !",
+      "rosary": "Rosaire terminé\nLoué soit le Seigneur !",
+      "partDone": {
+        "joyful": "Mystères joyeux terminés\nLoué soit le Seigneur !",
+        "luminous": "Mystères lumineux terminés\nLoué soit le Seigneur !",
+        "sorrowful": "Mystères douloureux terminés\nLoué soit le Seigneur !"
+      },
+      "partNext": {
+        "luminous": "Touchez pour passer aux mystères lumineux",
+        "sorrowful": "Touchez pour passer aux mystères douloureux",
+        "glorious": "Touchez pour passer aux mystères glorieux"
+      }
+    }
   },
   "mysteries": {
     "groupName": {

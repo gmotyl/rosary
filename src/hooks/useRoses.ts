@@ -1,4 +1,5 @@
 import {useSyncExternalStore} from 'react'
+import {CROSS_BEAD} from 'src/consts/beads'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
 import {
   ChangeDay,
@@ -24,8 +25,8 @@ export const ROSES_KEY = 'rosary-roses'
 // Same single-decade bead model as useIntentions / RosaryLoop:
 //   currentBead = 0     → Our Father active
 //   currentBead = 1..10 → Hail Mary 1..10 active
-//   advance from 10     → decade completed, back to 0
-const LAST_BEAD = 10
+//   currentBead = 11    → the cross step (Glory Be / O my Jesus)
+//   advance from 11     → decade completed, back to 0
 
 type RoseInput = {name: string; mystery: MysteryTypes; changeDay: ChangeDay}
 type RosePatch = Partial<Pick<IRose, 'name' | 'mystery' | 'changeDay'>>
@@ -45,11 +46,26 @@ const listeners = new Set<() => void>()
 let cachedRaw: string | null | undefined
 let cachedList: IRose[] = []
 
+// A stored bead outside 0..CROSS_BEAD (or not an integer) reads as the Our
+// Father, so stale or hand-edited data never lands past the cross. A
+// non-object entry passes through untouched: throwing here would make parse()
+// return [] and the next write would wipe every stored rose.
+const sanitizeBead = (rose: IRose): IRose => {
+  if (rose === null || typeof rose !== 'object') return rose
+  const bead: unknown = rose.currentBead
+  const valid =
+    typeof bead === 'number' &&
+    Number.isInteger(bead) &&
+    bead >= 0 &&
+    bead <= CROSS_BEAD
+  return valid ? rose : {...rose, currentBead: 0}
+}
+
 const parse = (raw: string | null): IRose[] => {
   if (raw === null) return []
   try {
     const value: unknown = JSON.parse(raw)
-    return Array.isArray(value) ? (value as IRose[]) : []
+    return Array.isArray(value) ? (value as IRose[]).map(sanitizeBead) : []
   } catch {
     return []
   }
@@ -186,7 +202,7 @@ export const useRoses = () => {
   const advanceBead = (id: string): {completed: boolean} => {
     const rose = readRoses().find((r) => r.id === id)
     if (!rose) return {completed: false}
-    if (rose.currentBead < LAST_BEAD) {
+    if (rose.currentBead < CROSS_BEAD) {
       updateOne(id, (r) => ({...r, currentBead: r.currentBead + 1}))
       return {completed: false}
     }

@@ -5,6 +5,7 @@ import {Link as RouterLink} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 
 import {getMystery} from 'src/consts/rosary'
+import {LAST_HAIL_MARY} from 'src/consts/beads'
 import {useRoses} from 'src/hooks'
 import {useAdvanceKeys} from 'src/hooks/useAdvanceKeys'
 import {useLocalToday} from 'src/hooks/useLocalToday'
@@ -39,9 +40,18 @@ export const RosePrayTab: React.FC<RosePrayTabProps> = ({id}) => {
   celebratingRef.current = celebrating
 
   const advance = () => {
-    if (celebratingRef.current || !getRose(id)) return
+    const before = getRose(id)
+    if (celebratingRef.current || !before) return
     const {completed} = advanceBead(id)
-    pulse(completed ? 'decade' : 'bead')
+    // Entering the cross step gets its own light pulse; leaving it completes
+    // the decade
+    pulse(
+      completed
+        ? 'decade'
+        : before.currentBead === LAST_HAIL_MARY
+        ? 'cross'
+        : 'bead',
+    )
     if (completed) {
       celebratingRef.current = true
       setCelebrating(true)
@@ -166,6 +176,7 @@ export const RosePrayTab: React.FC<RosePrayTabProps> = ({id}) => {
 
       <FishCelebration
         open={celebrating}
+        kind="month"
         prayed={prayedThisMonth}
         daysInMonth={daysInMonth}
         monthLabel={monthLocative(month, t)}
