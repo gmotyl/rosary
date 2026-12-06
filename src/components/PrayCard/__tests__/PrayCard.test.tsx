@@ -51,7 +51,9 @@ vi.mock('src/hooks', async () => {
 const renderInRouter = (ui: React.ReactElement) =>
   render(<BrowserRouter>{ui}</BrowserRouter>)
 
-// Mirrors useIntentions.prayNext on the shared mock intention
+// Fakes only the bead/mystery step of useIntentions.prayNext on the shared
+// mock intention: it never resets a full decadesPrayed mask nor increments
+// completedRosaries (PrayCard.realHook.test.tsx covers those with the real hook)
 const fakePrayNext = (intention: typeof mocks.intention) => {
   if (intention.currentBead < CROSS_BEAD) {
     intention.currentBead += 1
