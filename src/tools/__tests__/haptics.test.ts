@@ -54,6 +54,25 @@ describe('haptics', () => {
     )
   })
 
+  it('cross pulse vibrates 15 ms', () => {
+    const vibrate = installVibrate()
+
+    pulse('cross')
+
+    expect(PULSE_PATTERNS.cross).toBe(15)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    expect(vibrate).toHaveBeenCalledWith(15)
+  })
+
+  it('cross pulse respects the haptics switch', () => {
+    const vibrate = installVibrate()
+
+    setHapticsEnabled(false)
+    pulse('cross')
+
+    expect(vibrate).not.toHaveBeenCalled()
+  })
+
   it('pulse is a no-op without navigator.vibrate', () => {
     expect('vibrate' in navigator).toBe(false)
     expect(isHapticsSupported()).toBe(false)

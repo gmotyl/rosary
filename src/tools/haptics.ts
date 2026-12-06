@@ -1,10 +1,11 @@
-export type PulseKind = 'bead' | 'decade' | 'rosary'
+export type PulseKind = 'bead' | 'cross' | 'decade' | 'rosary'
 
 // Mirrors the `rosary-language` key used by i18n language detection
 export const HAPTICS_STORAGE_KEY = 'rosary-haptics'
 
 export const PULSE_PATTERNS: Record<PulseKind, number | number[]> = {
   bead: 30,
+  cross: 15,
   decade: [60, 60, 60],
   rosary: [60, 60, 60, 60, 60],
 }
