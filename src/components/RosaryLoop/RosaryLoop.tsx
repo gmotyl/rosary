@@ -92,14 +92,25 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
   const prevMysteryRef = useRef(currentMystery)
   const swipeStartRef = useRef<{x: number; y: number} | null>(null)
   const suppressClickRef = useRef(false)
+  // Frame that turns transitions back on after a jump snap. Later bead
+  // changes must not cancel it, or the ring keeps snapping afterwards.
+  const restoreFrameRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (restoreFrameRef.current !== null)
+        cancelAnimationFrame(restoreFrameRef.current)
+    },
+    [],
+  )
 
   useEffect(() => {
     const prevBead = prevBeadRef.current
     const prevMystery = prevMysteryRef.current
     if (prevBead === currentBead && prevMystery === currentMystery) return
 
-    // Update refs up front so the early return in the jump branch below does
-    // not skip them and leave stale prev values for the next render.
+    // Update refs up front so the same-slot early return below does not skip
+    // them and leave stale prev values for the next render.
     prevBeadRef.current = currentBead
     prevMysteryRef.current = currentMystery
 
@@ -108,9 +119,9 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
     // HM10 and the cross share a slot, so moving between them does not turn
     const sameSlot = slotForBead(prevBead) === slotForBead(currentBead)
 
-    if (!mysteryChanged && sameSlot) {
-      return undefined
-    } else if (!mysteryChanged && beadDelta === 1) {
+    if (!mysteryChanged && sameSlot) return
+
+    if (!mysteryChanged && beadDelta === 1) {
       setRotation((r) => r - SLOT_ANGLE)
     } else if (!mysteryChanged && beadDelta === -1) {
       setRotation((r) => r + SLOT_ANGLE)
@@ -125,10 +136,13 @@ export const RosaryLoop: React.FC<RosaryLoopProps> = ({
     } else {
       setTransitionsOn(false)
       setRotation(rotationForActive(slotForBead(currentBead)))
-      const id = requestAnimationFrame(() => setTransitionsOn(true))
-      return () => cancelAnimationFrame(id)
+      if (restoreFrameRef.current !== null)
+        cancelAnimationFrame(restoreFrameRef.current)
+      restoreFrameRef.current = requestAnimationFrame(() => {
+        restoreFrameRef.current = null
+        setTransitionsOn(true)
+      })
     }
-    return undefined
   }, [currentBead, currentMystery])
 
   useEffect(() => {

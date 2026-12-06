@@ -1,5 +1,5 @@
 import {describe, it, expect, vi} from 'vitest'
-import {render, fireEvent, within} from '@testing-library/react'
+import {render, fireEvent, within, act} from '@testing-library/react'
 
 import i18n from 'src/i18n'
 import {MysteryTypes} from 'src/consts/MysteryTypes'
@@ -589,5 +589,76 @@ describe('RosaryLoop cross step', () => {
     // There is no bead after the cross: the Our Father is not clickable
     fireEvent.click(getByTestId('bead-0').querySelector('button')!)
     expect(onAdvance).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('RosaryLoop ring transitions after a jump', () => {
+  // Hold animation frames so a bead change can land before the restore frame
+  let frames: Map<number, FrameRequestCallback>
+  let nextId: number
+
+  beforeEach(() => {
+    frames = new Map()
+    nextId = 1
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextId++
+      frames.set(id, cb)
+      return id
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      frames.delete(id)
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const flushFrames = () =>
+    act(() => {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((cb) => cb(0))
+    })
+
+  it('keeps ring transitions when the cross is tapped before the next frame after a jump', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={0} />,
+    )
+    const rotator = getByTestId('bead-rotator')
+
+    // Non-adjacent jump: snaps with transitions off until the next frame
+    rerender(
+      <RosaryLoop
+        {...baseProps}
+        currentMystery={MysteryTypes.Joyful3}
+        currentBead={LAST_HAIL_MARY}
+      />,
+    )
+    expect(getComputedStyle(rotator).transition).toBe('none')
+
+    // Same-slot step lands before that frame fires
+    rerender(
+      <RosaryLoop
+        {...baseProps}
+        currentMystery={MysteryTypes.Joyful3}
+        currentBead={CROSS_BEAD}
+      />,
+    )
+    flushFrames()
+    expect(getComputedStyle(rotator).transition).not.toBe('none')
+  })
+
+  it('keeps ring transitions when an adjacent bead is tapped before the next frame after a jump', () => {
+    const {getByTestId, rerender} = render(
+      <RosaryLoop {...baseProps} currentBead={0} />,
+    )
+    const rotator = getByTestId('bead-rotator')
+
+    rerender(<RosaryLoop {...baseProps} currentBead={5} />)
+    expect(getComputedStyle(rotator).transition).toBe('none')
+    rerender(<RosaryLoop {...baseProps} currentBead={6} />)
+    flushFrames()
+    expect(getComputedStyle(rotator).transition).not.toBe('none')
   })
 })
